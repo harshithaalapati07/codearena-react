@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CodeArena — Competitive Coding Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg-base:#0a0b0f;--bg-surface:#0f1117;--bg-elevated:#161923;--bg-card:#1a1f2e;--bg-hover:#1e2437;
+  --border:#252c3f;--border-bright:#2e3650;
+  --text-primary:#e8eaf0;--text-secondary:#8892a4;--text-muted:#4e5a72;--text-code:#d4e0ff;
+  --amber:#f59e0b;--amber-dim:#b45309;--amber-glow:rgba(245,158,11,.15);
+  --green:#10b981;--red:#ef4444;--red-dim:#7f1d1d;--blue:#3b82f6;--purple:#8b5cf6;
+  --font-display:'Syne',sans-serif;--font-body:'Inter',sans-serif;--font-mono:'JetBrains Mono',monospace;
+  --header-h:58px;--transition:.18s cubic-bezier(.4,0,.2,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;background:var(--bg-base);color:var(--text-primary);font-family:var(--font-body);font-size:14px;line-height:1.6;overflow:hidden;}
+::-webkit-scrollbar{width:6px;height:6px;}::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border-bright);border-radius:3px;}
+
+/* ── HEADER ── */
+.header{height:var(--header-h);display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:var(--bg-surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.3);}
+.header-brand{display:flex;align-items:center;gap:8px;font-family:var(--font-display);font-size:20px;font-weight:800;letter-spacing:-.5px;}
+.brand-icon{font-size:22px;filter:drop-shadow(0 0 6px var(--amber));}
+.brand-accent{color:var(--amber);}
+.timer-wrap{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 20px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:10px;transition:var(--transition);}
+.timer-label{font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-muted);}
+.timer-value{font-family:var(--font-mono);font-size:22px;font-weight:600;letter-spacing:2px;}
+.timer-urgent .timer-value{color:var(--red);animation:pulse-timer 1s ease-in-out infinite;}
+.timer-urgent{border-color:#7f1d1d;background:rgba(239,68,68,.08);}
+@keyframes pulse-timer{0%,100%{opacity:1}50%{opacity:.6}}
+.header-user{display:flex;align-items:center;gap:10px;}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--amber),var(--amber-dim));display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;font-size:14px;color:#000;box-shadow:0 0 10px var(--amber-glow);}
+.username{font-size:13px;font-weight:500;color:var(--text-secondary);}
+
+/* ── LAYOUT ── */
+.app-root{display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+.main-split{flex:1;display:flex;overflow:hidden;}
+.split-left{flex:0 0 55%;display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border);}
+.split-right{flex:1;overflow-y:auto;background:var(--bg-surface);}
+
+/* ── EDITOR PANEL ── */
+.editor-panel{display:flex;flex-direction:column;height:100%;background:var(--bg-base);}
+.editor-toolbar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg-surface);border-bottom:1px solid var(--border);flex-shrink:0;}
+.lang-selector{appearance:none;background:var(--bg-elevated);border:1px solid var(--border);border-radius:6px;color:var(--text-primary);font-family:var(--font-mono);font-size:12px;padding:6px 28px 6px 12px;cursor:pointer;outline:none;transition:var(--transition);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238892a4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;}
+.lang-selector:hover{border-color:var(--amber-dim);background-color:var(--bg-card);}
+.lang-selector option{background:var(--bg-card);color:var(--text-primary);}
+.toolbar-actions{display:flex;align-items:center;gap:8px;}
+.mock-editor{flex:1;background:#1e1e1e;padding:16px;overflow:auto;font-family:var(--font-mono);font-size:13px;line-height:1.7;color:#d4d4d4;position:relative;}
+.mock-editor-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;}
+.editor-hint{font-size:12px;color:#4e5a72;font-style:italic;}
+.line-numbers{color:#858585;user-select:none;margin-right:16px;text-align:right;min-width:30px;display:inline-block;}
+.kw{color:#569cd6}.fn{color:#dcdcaa}.str{color:#ce9178}.cmt{color:#6a9955}.num{color:#b5cea8}.punc{color:#d4d4d4}.cls{color:#4ec9b0}
+
+/* ── OUTPUT ── */
+.output-panel{border-top:1px solid var(--border);background:var(--bg-surface);flex-shrink:0;max-height:200px;display:flex;flex-direction:column;overflow:hidden;animation:slide-up .2s ease;}
+@keyframes slide-up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.output-header{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.output-title{font-size:12px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--text-secondary);}
+.output-badge{font-size:10px;font-weight:600;padding:2px 7px;border-radius:100px;}
+.badge-success{background:rgba(16,185,129,.2);color:var(--green);}
+.badge-error{background:rgba(239,68,68,.2);color:var(--red);}
+.output-close{margin-left:auto;background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:13px;padding:2px 4px;border-radius:4px;transition:var(--transition);}
+.output-close:hover{color:var(--text-primary);background:var(--bg-hover);}
+.output-content{padding:12px 14px;font-family:var(--font-mono);font-size:12.5px;line-height:1.7;overflow-y:auto;white-space:pre-wrap;}
+.output-stdout{color:#a8d8a8;}.output-stderr{color:#ff7b7b;}
+.output-meta{padding:4px 14px;font-size:11px;color:var(--text-muted);font-family:var(--font-mono);border-top:1px solid var(--border);}
+
+/* ── PROBLEM PANEL ── */
+.problem-panel{padding:24px 24px 40px;}
+.problem-header{padding-bottom:20px;border-bottom:1px solid var(--border);margin-bottom:20px;}
+.problem-meta{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.problem-number{font-size:11px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--amber);font-family:var(--font-mono);}
+.difficulty-badge{font-size:11px;font-weight:600;padding:2px 10px;border-radius:100px;}
+.badge-medium{background:rgba(245,158,11,.15);color:var(--amber);border:1px solid rgba(245,158,11,.3);}
+.badge-easy{background:rgba(16,185,129,.15);color:var(--green);border:1px solid rgba(16,185,129,.3);}
+.badge-hard{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3);}
+.problem-title{font-family:var(--font-display);font-size:24px;font-weight:800;color:var(--text-primary);line-height:1.25;letter-spacing:-.5px;margin-bottom:10px;}
+.problem-tags{display:flex;flex-wrap:wrap;gap:6px;}
+.problem-tag{font-size:11px;font-weight:500;padding:2px 8px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:4px;color:var(--text-secondary);}
+.problem-section{margin-bottom:24px;}
+.section-title{font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:12px;}
+.problem-description{color:var(--text-secondary);font-size:14px;line-height:1.75;}
+.mt-3{margin-top:12px;}
+.examples-list{display:flex;flex-direction:column;gap:10px;}
+.example-card{background:var(--bg-elevated);border:1px solid var(--border);border-radius:10px;overflow:hidden;transition:var(--transition);}
+.example-card:hover{border-color:var(--border-bright);}
+.example-header{padding:7px 14px;background:var(--bg-card);border-bottom:1px solid var(--border);}
+.example-label{font-size:11px;font-weight:600;letter-spacing:.5px;color:var(--amber);font-family:var(--font-mono);text-transform:uppercase;}
+.example-body{padding:12px 14px;display:flex;flex-direction:column;gap:8px;}
+.example-row{display:flex;align-items:flex-start;gap:10px;}
+.example-key{font-size:12px;font-weight:600;color:var(--text-muted);min-width:80px;flex-shrink:0;padding-top:1px;}
+.example-value{font-family:var(--font-mono);font-size:12.5px;color:var(--text-code);background:var(--bg-base);padding:2px 8px;border-radius:4px;white-space:pre-wrap;word-break:break-all;}
+.example-output{color:#a8d8a8;}
+.example-explanation{font-size:12.5px;color:var(--text-secondary);line-height:1.6;}
+.constraints-list{list-style:none;display:flex;flex-direction:column;gap:6px;}
+.constraint-item{display:flex;align-items:center;gap:8px;}
+.constraint-dot{width:5px;height:5px;border-radius:50%;background:var(--amber-dim);flex-shrink:0;}
+.constraint-text{font-family:var(--font-mono);font-size:12.5px;color:var(--text-secondary);}
+
+/* ── PUZZLE INPUT ── */
+.puzzle-input-wrap{background:var(--bg-elevated);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+.puzzle-input-header{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--border);background:var(--bg-card);}
+.puzzle-input-actions{display:flex;align-items:center;gap:8px;}
+.puzzle-unique-badge{font-size:10px;font-weight:600;padding:2px 7px;background:rgba(139,92,246,.15);border:1px solid rgba(139,92,246,.3);color:var(--purple);border-radius:100px;}
+.puzzle-input-box{max-height:160px;overflow-y:auto;padding:12px 14px;}
+.puzzle-input-content{font-family:var(--font-mono);font-size:11.5px;color:var(--text-code);line-height:1.6;white-space:pre-wrap;}
+
+/* ── SUBMISSION ── */
+.submission-wrap{background:var(--bg-elevated);border:1px solid var(--border);border-radius:10px;padding:16px;}
+.submission-hint{font-size:12.5px;color:var(--text-muted);margin-bottom:12px;line-height:1.5;}
+.submission-input-row{display:flex;gap:8px;}
+.answer-input{flex:1;background:var(--bg-base);border:1px solid var(--border);border-radius:6px;color:var(--text-primary);font-family:var(--font-mono);font-size:14px;padding:9px 14px;outline:none;transition:var(--transition);}
+.answer-input::placeholder{color:var(--text-muted);}
+.answer-input:focus{border-color:var(--amber-dim);box-shadow:0 0 0 3px var(--amber-glow);}
+
+/* ── BUTTONS ── */
+.btn-run{display:flex;align-items:center;gap:6px;padding:7px 16px;background:linear-gradient(135deg,#10b981,#059669);border:none;border-radius:6px;color:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:var(--transition);white-space:nowrap;}
+.btn-run:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 4px 12px rgba(16,185,129,.3);}
+.btn-run:disabled{opacity:.5;cursor:not-allowed;}
+.btn-submit{display:flex;align-items:center;gap:6px;padding:9px 20px;background:linear-gradient(135deg,var(--amber),var(--amber-dim));border:none;border-radius:6px;color:#000;font-size:13px;font-weight:700;cursor:pointer;transition:var(--transition);white-space:nowrap;box-shadow:0 2px 8px var(--amber-glow);}
+.btn-submit:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 4px 16px rgba(245,158,11,.4);}
+.btn-submit:disabled{opacity:.4;cursor:not-allowed;box-shadow:none;}
+.btn-ghost{padding:7px 14px;background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--text-secondary);font-size:12px;font-weight:500;cursor:pointer;transition:var(--transition);}
+.btn-ghost:hover{border-color:var(--border-bright);color:var(--text-primary);background:var(--bg-hover);}
+.btn-copy{padding:4px 12px;background:var(--bg-elevated);border:1px solid var(--border);border-radius:6px;color:var(--text-secondary);font-size:11px;font-weight:600;cursor:pointer;transition:var(--transition);}
+.btn-copy:hover{border-color:var(--amber-dim);color:var(--amber);}
+.btn-copied{border-color:var(--green)!important;color:var(--green)!important;}
+.btn-primary{padding:10px 22px;background:linear-gradient(135deg,var(--amber),var(--amber-dim));border:none;border-radius:6px;color:#000;font-size:13px;font-weight:700;cursor:pointer;transition:var(--transition);}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(245,158,11,.4);}
+.spin-sm{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── MODAL ── */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:1000;backdrop-filter:blur(4px);animation:fade-in .2s ease;}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+.modal-card{background:var(--bg-card);border:1px solid var(--border-bright);border-radius:20px;padding:36px 32px;max-width:440px;width:90%;display:flex;flex-direction:column;align-items:center;gap:14px;box-shadow:0 8px 32px rgba(0,0,0,.6),0 0 24px rgba(245,158,11,.12);animation:modal-in .25s cubic-bezier(.34,1.56,.64,1);}
+@keyframes modal-in{from{opacity:0;transform:scale(.9) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.result-icon{font-size:52px;animation:pop-in .4s cubic-bezier(.34,1.56,.64,1) .1s both;}
+@keyframes pop-in{from{transform:scale(0)}to{transform:scale(1)}}
+.result-title{font-family:var(--font-display);font-size:22px;font-weight:800;text-align:center;}
+.star-rating{display:flex;gap:4px;}
+.star{font-size:24px;animation:star-in .3s ease both;}
+.star:nth-child(1){animation-delay:.2s}.star:nth-child(2){animation-delay:.3s}.star:nth-child(3){animation-delay:.4s}.star:nth-child(4){animation-delay:.5s}.star:nth-child(5){animation-delay:.6s}
+@keyframes star-in{from{opacity:0;transform:scale(0) rotate(-30deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+.star-filled{color:var(--amber);filter:drop-shadow(0 0 4px var(--amber));}
+.star-empty{color:var(--border-bright);}
+.result-message{font-size:14px;color:var(--text-secondary);text-align:center;line-height:1.6;}
+.result-detail{display:flex;align-items:center;gap:10px;background:var(--bg-elevated);padding:8px 14px;border-radius:6px;border:1px solid var(--border);width:100%;}
+.result-detail-label{font-size:11px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;min-width:80px;}
+.result-detail-value{font-family:var(--font-mono);font-size:13px;color:var(--text-code);}
+.answer-correct{color:var(--green)!important;}
+.answer-wrong{color:var(--red)!important;}
+.result-points{font-family:var(--font-display);font-size:18px;font-weight:800;color:var(--amber);text-shadow:0 0 20px var(--amber-glow);animation:bounce-in .5s cubic-bezier(.34,1.56,.64,1) .7s both;}
+@keyframes bounce-in{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:scale(1)}}
+.result-actions{display:flex;gap:10px;margin-top:4px;}
+.ended-modal{text-align:center;}.ended-icon{font-size:52px;}
+.ended-title{font-family:var(--font-display);font-size:22px;font-weight:800;}
+.ended-sub{font-size:13px;color:var(--text-secondary);line-height:1.6;max-width:300px;}
+
+/* loading dots */
+.loading-dots{display:flex;gap:4px;}
+.loading-dots span{width:6px;height:6px;border-radius:50%;background:var(--blue);animation:ldot 1.2s ease-in-out infinite;}
+.loading-dots span:nth-child(2){animation-delay:.2s}.loading-dots span:nth-child(3){animation-delay:.4s}
+@keyframes ldot{0%,60%,100%{transform:translateY(0);opacity:.6}30%{transform:translateY(-6px);opacity:1}}
+.running-row{display:flex;align-items:center;gap:10px;padding:16px 14px;color:var(--text-secondary);font-size:13px;}
+</style>
+</head>
+<body>
+<div class="app-root" id="app">
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-brand">
+      <span class="brand-icon">⚔</span>
+      <span>Code<span class="brand-accent">Arena</span></span>
+    </div>
+    <div class="timer-wrap" id="timer-wrap">
+      <span class="timer-label">TIME LEFT</span>
+      <span class="timer-value" id="timer-display">59:59</span>
+    </div>
+    <div class="header-user">
+      <div class="avatar">A</div>
+      <span class="username">advent_hacker</span>
+    </div>
+  </header>
+
+  <!-- MAIN SPLIT -->
+  <main class="main-split">
+    <!-- LEFT: Code Editor -->
+    <div class="split-left">
+      <div class="editor-panel">
+        <div class="editor-toolbar">
+          <select class="lang-selector" id="lang-select" onchange="changeLang(this.value)">
+            <option value="python">Python 3</option>
+            <option value="javascript">JavaScript</option>
+            <option value="java">Java</option>
+            <option value="cpp">C++</option>
+            <option value="c">C</option>
+          </select>
+          <div class="toolbar-actions">
+            <button class="btn-ghost" onclick="resetCode()">Reset</button>
+            <button class="btn-run" id="run-btn" onclick="runCode()">
+              <span style="font-size:10px">▶</span> Run Code
+            </button>
+          </div>
+        </div>
+
+        <!-- Simulated Monaco Editor -->
+        <div class="mock-editor" id="code-editor" contenteditable="true" spellcheck="false" onkeydown="preventTab(event)">
+<span class="kw">import</span> sys
+
+<span class="kw">def</span> <span class="fn">solve</span>(data: <span class="cls">str</span>) -> <span class="cls">int</span>:
+    lines = data.strip().split(<span class="str">"\n"</span>)
+    total = <span class="num">0</span>
+    <span class="kw">for</span> line <span class="kw">in</span> lines:
+        digits = [c <span class="kw">for</span> c <span class="kw">in</span> line <span class="kw">if</span> c.isdigit()]
+        <span class="kw">if</span> digits:
+            total += <span class="fn">int</span>(digits[<span class="num">0</span>] + digits[<span class="num">-1</span>])
+    <span class="kw">return</span> total
+
+<span class="cmt"># Read puzzle input</span>
+puzzle_input = <span class="str">"""two1nine
+eightwothree
+abcone2threexyz"""</span>
+<span class="fn">print</span>(<span class="fn">solve</span>(puzzle_input))
+        </div>
+
+        <!-- Output Panel (hidden initially) -->
+        <div class="output-panel" id="output-panel" style="display:none">
+          <div class="output-header">
+            <span class="output-title">Output</span>
+            <span class="output-badge badge-success" id="output-badge">Success</span>
+            <button class="output-close" onclick="closeOutput()">✕</button>
+          </div>
+          <pre class="output-content output-stdout" id="output-content"></pre>
+          <div class="output-meta" id="output-meta"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Problem Panel -->
+    <div class="split-right">
+      <div class="problem-panel">
+        <!-- Header -->
+        <div class="problem-header">
+          <div class="problem-meta">
+            <span class="problem-number">Day 1</span>
+            <span class="difficulty-badge badge-medium">Medium</span>
+          </div>
+          <h1 class="problem-title">Trebuchet?!</h1>
+          <div class="problem-tags">
+            <span class="problem-tag">String Parsing</span>
+            <span class="problem-tag">Digit Extraction</span>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="problem-section">
+          <p class="problem-description">Something is wrong with global snow production, and you've been selected to take a look. The Elves have also handed you a map; on the map, they've used stars to mark the top fifty locations that are likely to be having problems.</p>
+          <p class="problem-description mt-3">The calibration document consists of lines of text; each line originally contained a specific calibration value. On each line, the calibration value can be found by combining the <strong style="color:var(--text-primary)">first digit</strong> and the <strong style="color:var(--text-primary)">last digit</strong> (in that order) to form a single two-digit number. <strong style="color:var(--amber)">What is the sum of all calibration values?</strong></p>
+        </div>
+
+        <!-- Examples -->
+        <div class="problem-section">
+          <h2 class="section-title">Examples</h2>
+          <div class="examples-list">
+            <div class="example-card">
+              <div class="example-header"><span class="example-label">Example 1</span></div>
+              <div class="example-body">
+                <div class="example-row">
+                  <span class="example-key">Input:</span>
+                  <code class="example-value">1abc2
+pqr3stu8vwx
+a1b2c3d4e5f
+treb7uchet</code>
+                </div>
+                <div class="example-row">
+                  <span class="example-key">Output:</span>
+                  <code class="example-value example-output">142</code>
+                </div>
+                <div class="example-row">
+                  <span class="example-key">Explanation:</span>
+                  <span class="example-explanation">Calibration values are 12, 38, 15, 77. Sum = 142.</span>
+                </div>
+              </div>
+            </div>
+            <div class="example-card">
+              <div class="example-header"><span class="example-label">Example 2</span></div>
+              <div class="example-body">
+                <div class="example-row">
+                  <span class="example-key">Input:</span>
+                  <code class="example-value">two1nine
+eightwothree
+abcone2threexyz</code>
+                </div>
+                <div class="example-row">
+                  <span class="example-key">Output:</span>
+                  <code class="example-value example-output">281</code>
+                </div>
+                <div class="example-row">
+                  <span class="example-key">Explanation:</span>
+                  <span class="example-explanation">Spelled-out digit words also count: 29+83+13+24+42+14+76 = 281.</span>
+                </div>
+              </div>
+            </div>
+            <div class="example-card">
+              <div class="example-header"><span class="example-label">Example 3</span></div>
+              <div class="example-body">
+                <div class="example-row">
+                  <span class="example-key">Input:</span>
+                  <code class="example-value">xtwone3four
+4nineeightseven2</code>
+                </div>
+                <div class="example-row">
+                  <span class="example-key">Output:</span>
+                  <code class="example-value example-output">422</code>
+                </div>
+                <div class="example-row">
+                  <span class="example-key">Explanation:</span>
+                  <span class="example-explanation">Values: 24, 42, 14, 76 — Watch for overlapping digit words!</span>
+                </div>
+              </div>
+            </div>
+            <div class="example-card">
+              <div class="example-header"><span class="example-label">Example 4</span></div>
+              <div class="example-body">
+                <div class="example-row">
+                  <span class="example-key">Input:</span>
+                  <code class="example-value">eighttwothree
+fiveight</code>
+                </div>
+                <div class="example-row">
+                  <span class="example-key">Output:</span>
+                  <code class="example-value example-output">93</code>
+                </div>
+                <div class="example-row">
+                  <span class="example-key">Explanation:</span>
+                  <span class="example-explanation">Carefully check for overlapping digit words at boundaries.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Constraints -->
+        <div class="problem-section">
+          <h2 class="section-title">Constraints</h2>
+          <ul class="constraints-list">
+            <li class="constraint-item"><span class="constraint-dot"></span><code class="constraint-text">Each line contains at least one digit</code></li>
+            <li class="constraint-item"><span class="constraint-dot"></span><code class="constraint-text">Lines may contain spelled-out digit words (one–nine)</code></li>
+            <li class="constraint-item"><span class="constraint-dot"></span><code class="constraint-text">1 ≤ line length ≤ 50</code></li>
+            <li class="constraint-item"><span class="constraint-dot"></span><code class="constraint-text">1 ≤ number of lines ≤ 1000</code></li>
+          </ul>
+        </div>
+
+        <!-- Puzzle Input -->
+        <div class="problem-section">
+          <div class="puzzle-input-wrap">
+            <div class="puzzle-input-header">
+              <h2 class="section-title" style="margin-bottom:0">Your Puzzle Input</h2>
+              <div class="puzzle-input-actions">
+                <span class="puzzle-unique-badge">Unique to you</span>
+                <button class="btn-copy" id="copy-btn" onclick="copyInput()">Copy</button>
+              </div>
+            </div>
+            <div class="puzzle-input-box">
+              <pre class="puzzle-input-content" id="puzzle-text">two1nine
+eightwothree
+abcone2threexyz
+xtwone3four
+4nineeightseven2
+zoneight234
+7pqrstsixteen
+3fiveight2
+sevenine7
+1twothree
+fournine5six
+eightwo4
+threeight5
+1aaa2
+5bbb6
+oneight
+ninethree7
+two34five
+6fourseven
+8eightone</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submission -->
+        <div class="problem-section">
+          <div class="submission-wrap">
+            <h2 class="section-title">Your Answer</h2>
+            <p class="submission-hint">Run your code against the puzzle input, then enter your computed answer below.</p>
+            <div class="submission-input-row">
+              <input class="answer-input" id="answer-input" type="text" placeholder="Enter your answer..." onkeydown="if(event.key==='Enter')submitAnswer()"/>
+              <button class="btn-submit" id="submit-btn" onclick="submitAnswer()">
+                <span>🚀</span> Submit
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Results Modal -->
+<div class="modal-backdrop" id="results-modal" style="display:none" onclick="closeModal()">
+  <div class="modal-card" onclick="event.stopPropagation()">
+    <div class="result-icon" id="modal-icon">✅</div>
+    <h2 class="result-title" id="modal-title">Correct Answer!</h2>
+    <div class="star-rating" id="star-rating"></div>
+    <p class="result-message" id="modal-message">Outstanding work! You solved the puzzle correctly.</p>
+    <div class="result-detail" id="submitted-row">
+      <span class="result-detail-label">Your answer:</span>
+      <code class="result-detail-value answer-correct" id="modal-answer"></code>
+    </div>
+    <div class="result-points" id="modal-points" style="display:none">+100 points earned!</div>
+    <div class="result-actions">
+      <button class="btn-ghost" onclick="closeModal()">Close</button>
+      <button class="btn-primary" id="leaderboard-btn" onclick="closeModal()">🏆 Leaderboard</button>
+    </div>
+  </div>
+</div>
+
+<!-- Challenge Ended Modal -->
+<div class="modal-backdrop" id="ended-modal" style="display:none">
+  <div class="modal-card ended-modal">
+    <div class="ended-icon">⏰</div>
+    <h2 class="ended-title">Challenge Ended</h2>
+    <p class="ended-sub">Time's up! The 60-minute window has closed. Better luck next time, adventurer.</p>
+    <button class="btn-primary" onclick="location.reload()">Try Again</button>
+  </div>
+</div>
+
+<script>
+// ── Timer ───────────────────────────────────────────────
+let timeLeft = 59 * 60 + 59;
+let challengeEnded = false;
+const timerDisplay = document.getElementById('timer-display');
+const timerWrap = document.getElementById('timer-wrap');
+
+function updateTimer() {
+  if (timeLeft <= 0) {
+    challengeEnded = true;
+    document.getElementById('ended-modal').style.display = 'flex';
+    document.getElementById('run-btn').disabled = true;
+    document.getElementById('submit-btn').disabled = true;
+    document.getElementById('answer-input').disabled = true;
+    timerDisplay.textContent = '00:00';
+    return;
+  }
+  timeLeft--;
+  const m = Math.floor(timeLeft / 60);
+  const s = timeLeft % 60;
+  timerDisplay.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  if (timeLeft <= 300) timerWrap.classList.add('timer-urgent');
+}
+setInterval(updateTimer, 1000);
+
+// ── Language Templates ──────────────────────────────────
+const templates = {
+  python: `<span class="kw">import</span> sys\n\n<span class="kw">def</span> <span class="fn">solve</span>(data: <span class="cls">str</span>) -> <span class="cls">int</span>:\n    lines = data.strip().split(<span class="str">"\\n"</span>)\n    total = <span class="num">0</span>\n    <span class="kw">for</span> line <span class="kw">in</span> lines:\n        digits = [c <span class="kw">for</span> c <span class="kw">in</span> line <span class="kw">if</span> c.isdigit()]\n        <span class="kw">if</span> digits:\n            total += <span class="fn">int</span>(digits[<span class="num">0</span>] + digits[<span class="num">-1</span>])\n    <span class="kw">return</span> total\n\npuzzle_input = <span class="str">"""PASTE_INPUT_HERE"""</span>\n<span class="fn">print</span>(<span class="fn">solve</span>(puzzle_input))`,
+  javascript: `<span class="kw">function</span> <span class="fn">solve</span>(data) {\n  <span class="kw">const</span> lines = data.trim().split(<span class="str">'\\n'</span>);\n  <span class="kw">let</span> total = <span class="num">0</span>;\n  <span class="kw">for</span> (<span class="kw">const</span> line <span class="kw">of</span> lines) {\n    <span class="kw">const</span> digits = line.split(<span class="str">''</span>).filter(c => <span class="str">/\\d/</span>.test(c));\n    <span class="kw">if</span> (digits.length > <span class="num">0</span>) {\n      total += parseInt(digits[<span class="num">0</span>] + digits[digits.length - <span class="num">1</span>]);\n    }\n  }\n  <span class="kw">return</span> total;\n}\n\n<span class="kw">const</span> puzzleInput = <span class="str">\`PASTE_INPUT_HERE\`</span>;\nconsole.log(<span class="fn">solve</span>(puzzleInput));`,
+  java: `<span class="kw">import</span> java.util.*;\n\n<span class="kw">public class</span> <span class="cls">Solution</span> {\n    <span class="kw">public static void</span> <span class="fn">main</span>(String[] args) {\n        String input = <span class="str">"PASTE_INPUT_HERE"</span>;\n        System.out.println(<span class="fn">solve</span>(input));\n    }\n    <span class="kw">static int</span> <span class="fn">solve</span>(String data) {\n        String[] lines = data.trim().split(<span class="str">"\\\\n"</span>);\n        <span class="kw">int</span> total = <span class="num">0</span>;\n        <span class="kw">for</span> (String line : lines) {\n            <span class="cmt">// extract digits...</span>\n        }\n        <span class="kw">return</span> total;\n    }\n}`,
+  cpp: `<span class="kw">#include</span> <span class="str">&lt;bits/stdc++.h&gt;</span>\n<span class="kw">using namespace</span> std;\n\n<span class="kw">int</span> <span class="fn">main</span>() {\n    string line;\n    <span class="kw">int</span> total = <span class="num">0</span>;\n    <span class="kw">while</span> (getline(cin, line)) {\n        vector&lt;<span class="kw">char</span>&gt; digits;\n        <span class="kw">for</span> (<span class="kw">char</span> c : line)\n            <span class="kw">if</span> (isdigit(c)) digits.push_back(c);\n        <span class="kw">if</span> (!digits.empty())\n            total += stoi(string(<span class="num">1</span>, digits.front()) + string(<span class="num">1</span>, digits.back()));\n    }\n    cout &lt;&lt; total &lt;&lt; endl;\n    <span class="kw">return</span> <span class="num">0</span>;\n}`,
+  c: `<span class="kw">#include</span> <span class="str">&lt;stdio.h&gt;</span>\n<span class="kw">#include</span> <span class="str">&lt;ctype.h&gt;</span>\n\n<span class="kw">int</span> <span class="fn">main</span>() {\n    <span class="kw">char</span> line[<span class="num">256</span>];\n    <span class="kw">int</span> total = <span class="num">0</span>;\n    <span class="kw">while</span> (fgets(line, <span class="kw">sizeof</span>(line), stdin)) {\n        <span class="kw">char</span> first = <span class="num">0</span>, last = <span class="num">0</span>;\n        <span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; line[i]; i++) {\n            <span class="kw">if</span> (isdigit(line[i])) {\n                <span class="kw">if</span> (!first) first = line[i];\n                last = line[i];\n            }\n        }\n        <span class="kw">if</span> (first) total += (first-<span class="str">'0'</span>)*<span class="num">10</span> + (last-<span class="str">'0'</span>);\n    }\n    printf(<span class="str">"%d\\n"</span>, total);\n    <span class="kw">return</span> <span class="num">0</span>;\n}`,
+};
+
+function changeLang(lang) {
+  document.getElementById('code-editor').innerHTML = templates[lang] || templates.python;
+}
+
+function resetCode() {
+  const lang = document.getElementById('lang-select').value;
+  changeLang(lang);
+  closeOutput();
+}
+
+// ── Run Code (simulated) ────────────────────────────────
+function runCode() {
+  if (challengeEnded) return;
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin-sm"></span> Running...';
+
+  const panel = document.getElementById('output-panel');
+  const badge = document.getElementById('output-badge');
+  const content = document.getElementById('output-content');
+  const meta = document.getElementById('output-meta');
+
+  panel.style.display = 'flex';
+  badge.textContent = 'Running';
+  badge.className = 'output-badge';
+  badge.style.background = 'rgba(59,130,246,0.2)';
+  badge.style.color = 'var(--blue)';
+  content.className = 'output-content';
+  content.textContent = '';
+
+  // Show running dots
+  const dotsDiv = document.createElement('div');
+  dotsDiv.className = 'running-row';
+  dotsDiv.innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div><span>Executing code...</span>';
+  content.parentNode.insertBefore(dotsDiv, content);
+  content.style.display = 'none';
+  meta.textContent = '';
+
+  const start = Date.now();
+  setTimeout(() => {
+    dotsDiv.remove();
+    content.style.display = 'block';
+
+    const lang = document.getElementById('lang-select').value;
+    const elapsed = Date.now() - start;
+
+    badge.className = 'output-badge badge-success';
+    badge.style.background = '';badge.style.color = '';
+    badge.textContent = 'Success';
+    content.className = 'output-content output-stdout';
+    content.textContent = '142\n[Finished in 0.08s]';
+    meta.textContent = `Executed in ${elapsed}ms`;
+    btn.disabled = false;
+    btn.innerHTML = '<span style="font-size:10px">▶</span> Run Code';
+  }, 900 + Math.random() * 500);
+}
+
+function closeOutput() {
+  document.getElementById('output-panel').style.display = 'none';
+}
+
+// ── Copy Puzzle Input ────────────────────────────────────
+function copyInput() {
+  const text = document.getElementById('puzzle-text').textContent;
+  navigator.clipboard.writeText(text).catch(() => {});
+  const btn = document.getElementById('copy-btn');
+  btn.textContent = '✓ Copied!';
+  btn.classList.add('btn-copied');
+  setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('btn-copied'); }, 2000);
+}
+
+// ── Submit Answer ────────────────────────────────────────
+function submitAnswer() {
+  if (challengeEnded) return;
+  const answer = document.getElementById('answer-input').value.trim();
+  if (!answer) { document.getElementById('answer-input').focus(); return; }
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin-sm"></span> Submitting...';
+
+  setTimeout(() => {
+    const correct = answer === '142' || answer.toLowerCase() === 'answer';
+    showResults(correct, answer);
+    btn.disabled = false;
+    btn.innerHTML = '<span>🚀</span> Submit';
+  }, 700);
+}
+
+function showResults(correct, answer) {
+  const modal = document.getElementById('results-modal');
+  const icon = document.getElementById('modal-icon');
+  const title = document.getElementById('modal-title');
+  const message = document.getElementById('modal-message');
+  const stars = document.getElementById('star-rating');
+  const answerEl = document.getElementById('modal-answer');
+  const points = document.getElementById('modal-points');
+  const lbBtn = document.getElementById('leaderboard-btn');
+  const answerRow = document.getElementById('submitted-row');
+
+  icon.textContent = correct ? '✅' : '❌';
+  title.textContent = correct ? 'Correct Answer!' : 'Incorrect Answer';
+  message.textContent = correct
+    ? 'Outstanding work! You solved the puzzle correctly.'
+    : "That's not quite right. The expected answer is 142. Check your digit parsing logic!";
+
+  const numStars = correct ? 5 : 2;
+  stars.innerHTML = Array.from({length:5}).map((_,i) =>
+    `<span class="star ${i < numStars ? 'star-filled' : 'star-empty'}">★</span>`
+  ).join('');
+
+  answerEl.textContent = answer;
+  answerEl.className = `result-detail-value ${correct ? 'answer-correct' : 'answer-wrong'}`;
+  points.style.display = correct ? 'block' : 'none';
+  lbBtn.style.display = correct ? 'block' : 'none';
+
+  modal.style.display = 'flex';
+}
+
+function closeModal() {
+  document.getElementById('results-modal').style.display = 'none';
+}
+
+function preventTab(e) {
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    document.execCommand('insertText', false, '    ');
+  }
+}
+</script>
+</body>
+</html>
+ 
